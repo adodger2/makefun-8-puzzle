@@ -36,9 +36,19 @@ def main():
         ans[d] = str(d).encode()
     ans[255] = b"-1"
 
-    # Lehmer-rank constants (same arithmetic as build_table.py).
-    SMALL = (0, 1, 3, 7, 15, 31, 63, 127, 255)
-    BIT = (1, 2, 4, 8, 16, 32, 64, 128, 256)
+    # Lehmer-rank constants (same arithmetic as build_table.py). The mask and
+    # bit-weight tables are indexed by the raw digit byte ('0'..'8' = 48..56),
+    # so the loop needs no per-digit subtraction; popcount comes from a
+    # 512-entry table built once at startup. The nine positions are unrolled
+    # with constant multipliers (8!..0! Horner form).
+    S = [0] * 256
+    B = [0] * 256
+    for i in range(9):
+        S[48 + i] = (1 << i) - 1
+        B[48 + i] = 1 << i
+    S = tuple(S)
+    B = tuple(B)
+    P = [x.bit_count() for x in range(512)]
     MASK0 = 0x1FF
 
     ag = ans.__getitem__
@@ -47,13 +57,32 @@ def main():
     ap = out.append
     for line in data.split()[1:]:
         mask = MASK0
-        rank = 0
-        r = 9
-        for b in line:
-            t = b - 48
-            rank = rank * r + (mask & SMALL[t]).bit_count()
-            mask ^= BIT[t]
-            r -= 1
+        c = line[0]
+        rank = P[mask & S[c]]
+        mask ^= B[c]
+        c = line[1]
+        rank = rank * 8 + P[mask & S[c]]
+        mask ^= B[c]
+        c = line[2]
+        rank = rank * 7 + P[mask & S[c]]
+        mask ^= B[c]
+        c = line[3]
+        rank = rank * 6 + P[mask & S[c]]
+        mask ^= B[c]
+        c = line[4]
+        rank = rank * 5 + P[mask & S[c]]
+        mask ^= B[c]
+        c = line[5]
+        rank = rank * 4 + P[mask & S[c]]
+        mask ^= B[c]
+        c = line[6]
+        rank = rank * 3 + P[mask & S[c]]
+        mask ^= B[c]
+        c = line[7]
+        rank = rank * 2 + P[mask & S[c]]
+        mask ^= B[c]
+        c = line[8]
+        rank = rank + P[mask & S[c]]
         ap(ag(tg(rank)))
     res = b"\n".join(out)
     if out:
