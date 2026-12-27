@@ -12,7 +12,7 @@ in an odd order) hold 255. Each test: read /input/<id>.in (T, then T boards
 of nine digits), answer each board from the table, write T lines to
 /output/<id>.out.
 """
-import base64
+import binascii
 import os
 
 _B64 = (
@@ -28,7 +28,9 @@ def main():
     with open(os.path.join(ind, fn), "rb") as fh:
         data = fh.read()
 
-    table = base64.b64decode(_B64)
+    # binascii is a builtin C module; importing base64 instead costs ~12 ms of
+    # CPU at startup. a2b_base64 decodes the same well-formed table identically.
+    table = binascii.a2b_base64(_B64)
     ans = [b""] * 256
     for d in range(32):
         ans[d] = str(d).encode()
