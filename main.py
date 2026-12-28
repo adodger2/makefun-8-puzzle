@@ -20,11 +20,17 @@ then a sum of whole-column SWAR comparisons: for bytes a, b in [0,127],
 digits distinct that high bit is [d_j < d_i]. The per-board rank is assembled
 with a Horner sweep over 32-bit lanes (one lane per board); every lane stays
 below 2^32, so no carry crosses a lane boundary and the whole sweep is a
-handful of big-integer operations. Ranks are unpacked with array('I') and the
-answers are looked up and joined in bulk. Each test: read /input/<id>.in,
-answer each board from the table, write T lines to /output/<id>.out.
+handful of big-integer operations. Ranks are unpacked with a builtin
+memoryview cast (no module import) and the answers are looked up and joined in
+bulk. Each test: read /input/<id>.in, answer each board from the table, write
+T lines to /output/<id>.out.
+
+Import discipline: the only import is os, which the interpreter preloads, so
+this entry pays no module-load cost. In particular it does not import array or
+struct: loading those C extensions costs milliseconds on a cold container,
+which would dwarf the few-millisecond compute. memoryview is a builtin type
+and needs no import.
 """
-import array
 import os
 
 
@@ -84,7 +90,11 @@ def main():
     R = C32[0]
     for i in range(1, 9):
         R = R * (9 - i) + C32[i]
-    ranks = list(array.array("I", R.to_bytes(4 * T, "little")))
+    # Unpack the 32-bit lanes with a builtin memoryview cast: no module import,
+    # and iterating the cast view yields the per-board ranks directly. The rank
+    # bytes are little-endian and the pinned image is x86-64 (little-endian), so
+    # the native 'I' format reads them back correctly.
+    ranks = memoryview(R.to_bytes(4 * T, "little")).cast("I")
 
     # Answer bytes: distances 0..31 in decimal, 255 (unreachable) as "-1".
     ans = [b""] * 256
