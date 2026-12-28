@@ -41,8 +41,9 @@ ADJ = (
 def lehmer_rank(digits):
     """Rank of a layout among all 9! digit permutations (factorial number system).
 
-    Mask + bit_count formulation — identical arithmetic to main.py's runtime
-    loop, so the table index and the entry's lookup use the same rank values.
+    Mask + bit_count formulation. The shipped entry ranks in bulk with SWAR
+    comparisons over packed digit columns; both formulations produce the same
+    Lehmer rank, so the table index and the entry's lookup agree.
     """
     mask = 0x1FF  # digits 0..8 all present
     rank = 0
